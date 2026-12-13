@@ -1,7 +1,7 @@
 {
   "name": "skl-x",
-  "version": "0.4.17",
-  "description": "Audit and manage AI agent skills for Claude Code and Codex",
+  "version": "0.4.18",
+  "description": "Manage skills for Claude Code, Codex, OpenCode and Pi",
   "license": "MIT",
   "author": "ihororlovskyi",
   "homepage": "https://github.com/sentimony/skl-x#readme",
@@ -22,6 +22,8 @@
     "claude",
     "claude-code",
     "codex",
+    "opencode",
+    "pi",
     "audit",
     "usage",
     "token-cost"

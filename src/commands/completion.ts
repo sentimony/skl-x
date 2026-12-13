@@ -1,4 +1,7 @@
 import { defineCommand } from 'citty';
+import { INSTALL_AGENTS } from '../utils/install-agents';
+
+const agents = INSTALL_AGENTS.join(' ');
 
 const BASH = `# skl-x bash completion
 # Install: source <(skl completion bash)
@@ -44,7 +47,7 @@ _skl_x_completions() {
       if [[ "\${cur}" == -* ]]; then
         COMPREPLY=( $(compgen -W "-s --skill -a --agent -y --yes -m --mode -h --help" -- "\${cur}") )
       elif [ "\${prev}" = "-a" ] || [ "\${prev}" = "--agent" ]; then
-        COMPREPLY=( $(compgen -W "codex claude-code" -- "\${cur}") )
+        COMPREPLY=( $(compgen -W "${agents}" -- "\${cur}") )
       elif [ "\${prev}" = "-m" ] || [ "\${prev}" = "--mode" ]; then
         COMPREPLY=( $(compgen -W "sm md lg" -- "\${cur}") )
       fi
@@ -54,7 +57,7 @@ _skl_x_completions() {
       if [[ "\${cur}" == -* ]]; then
         COMPREPLY=( $(compgen -W "-s --skill -x --reject -a --agent -y --yes -m --mode -h --help" -- "\${cur}") )
       elif [ "\${prev}" = "-a" ] || [ "\${prev}" = "--agent" ]; then
-        COMPREPLY=( $(compgen -W "codex claude-code" -- "\${cur}") )
+        COMPREPLY=( $(compgen -W "${agents}" -- "\${cur}") )
       elif [ "\${prev}" = "-m" ] || [ "\${prev}" = "--mode" ]; then
         COMPREPLY=( $(compgen -W "sm md lg" -- "\${cur}") )
       else
@@ -134,11 +137,11 @@ _skl_x() {
       if [[ \${words[CURRENT]} == -* ]]; then
         _values 'flag' \\
           '-s[skill names]' '--skill[skill names]' \\
-          '-a[codex or claude-code]' '--agent[codex or claude-code]' \\
+          '-a[${agents}]' '--agent[${agents}]' \\
           '-y[skip prompts]' '--yes[skip prompts]' \\
           '-m[sm, md or lg]' '--mode[sm, md or lg]'
       elif [[ \${words[CURRENT-1]} == -a || \${words[CURRENT-1]} == --agent ]]; then
-        _values 'agent' codex claude-code
+        _values 'agent' ${agents}
       elif [[ \${words[CURRENT-1]} == -m || \${words[CURRENT-1]} == --mode ]]; then
         _values 'mode' sm md lg
       fi
@@ -148,11 +151,11 @@ _skl_x() {
         _values 'flag' \\
           '-s[skill names]' '--skill[skill names]' \\
           '-x[every skill except these]' '--reject[every skill except these]' \\
-          '-a[codex or claude-code]' '--agent[codex or claude-code]' \\
+          '-a[${agents}]' '--agent[${agents}]' \\
           '-y[replace without asking]' '--yes[replace without asking]' \\
           '-m[sm, md or lg]' '--mode[sm, md or lg]'
       elif [[ \${words[CURRENT-1]} == -a || \${words[CURRENT-1]} == --agent ]]; then
-        _values 'agent' codex claude-code
+        _values 'agent' ${agents}
       elif [[ \${words[CURRENT-1]} == -m || \${words[CURRENT-1]} == --mode ]]; then
         _values 'mode' sm md lg
       else
@@ -215,12 +218,12 @@ end
 
 for bin in skl skl-x
   complete -c $bin -n "__skl_x_using_subcommand add" -s s -l skill -d 'Skill names'
-  complete -c $bin -n "__skl_x_using_subcommand add" -s a -l agent -xa 'codex claude-code' -d 'Target agent'
+  complete -c $bin -n "__skl_x_using_subcommand add" -s a -l agent -xa '${agents}' -d 'Target agent'
   complete -c $bin -n "__skl_x_using_subcommand add" -s y -l yes -d 'Skip prompts'
   complete -c $bin -n "__skl_x_using_subcommand add" -s m -l mode -xa 'sm md lg' -d 'Output mode'
   complete -c $bin -n "__skl_x_using_subcommand sln" -s s -l skill -d 'Skill names'
   complete -c $bin -n "__skl_x_using_subcommand sln" -s x -l reject -d 'Every skill except these'
-  complete -c $bin -n "__skl_x_using_subcommand sln" -s a -l agent -xa 'codex claude-code' -d 'Target agent'
+  complete -c $bin -n "__skl_x_using_subcommand sln" -s a -l agent -xa '${agents}' -d 'Target agent'
   complete -c $bin -n "__skl_x_using_subcommand sln" -s y -l yes -d 'Replace without asking'
   complete -c $bin -n "__skl_x_using_subcommand sln" -s m -l mode -xa 'sm md lg' -d 'Output mode'
 end

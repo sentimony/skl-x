@@ -18,6 +18,7 @@ import { setColorEnabled } from '../utils/ansi';
 import { FRAME_MS, INTRO_CELLS } from '../utils/progress';
 import {
   ADD_HELP,
+  agentRoots,
   defaultSpawn,
   removedInstallMessage,
   requestedSkills,
@@ -587,6 +588,18 @@ describe('removedInstallMessage', () => {
   });
 });
 
+describe('agentRoots', () => {
+  it('tracks OpenCode installs in the universal root, once even with Codex', () => {
+    const roots = { agents: '/shared', claude: '/claude' };
+    expect(agentRoots(['-a', 'opencode'], roots)).toEqual(['/shared']);
+    expect(agentRoots(['-a', 'pi'], roots)).toEqual(['/shared']);
+    expect(agentRoots(['--agent', 'opencode', 'codex', 'claude-code', 'pi'], roots)).toEqual([
+      '/shared',
+      '/claude',
+    ]);
+  });
+});
+
 describe('snapshotSkills', () => {
   it('keys every name in both roots and the lock', () => {
     fakeInstall('a');
@@ -641,6 +654,30 @@ describe('runAdd - entries npx left behind', () => {
     );
   }
 
+  it.for([
+    './.claude/skills/tdd',
+    './alias/tdd',
+    './.claude/skills',
+    './catalog',
+    './.CLAUDE/skills/tdd',
+  ])('preserves the local source %s and files omitted by npx', async (source, { skip }) => {
+    mkdirSync(claude('tdd'), { recursive: true });
+    writeFileSync(join(claude('tdd'), 'SKILL.md'), '---\nname: tdd\n---\n');
+    writeFileSync(join(claude('tdd'), 'metadata.json'), '{}');
+    symlinkSync(join(proj, '.claude/skills'), join(proj, 'alias'));
+    mkdirSync(join(proj, 'catalog'));
+    symlinkSync('../.claude/skills', join(proj, 'catalog/skills'));
+    if (!existsSync(join(proj, source))) skip();
+    const spawn = vi.fn(() => {
+      installCodex('tdd');
+      return ok();
+    });
+    const args = [source, '-a', 'opencode', '-y', '-m', 'sm'];
+    expect(await runAdd(args, { cwd: proj, spawn })).toBe(0);
+    expect(existsSync(join(claude('tdd'), 'metadata.json'))).toBe(true);
+    expect(existsSync(join(agents('tdd'), 'SKILL.md'))).toBe(true);
+  });
+
   it.each([[[]], [['-m', 'md']], [['-m', 'sm']]])(
     '%j removes a symlink outside -a and keeps its target',
     async (mode) => {
@@ -689,6 +726,44 @@ describe('runAdd - entries npx left behind', () => {
       expect(await runAdd(args, { spawn, cwd: proj })).toBe(0);
       expect(readlinkSync(claude('tdd'))).toBe('../../.agents/skills/tdd');
     }
+  });
+
+  it.each(['sm', 'md', 'lg'])(
+    'reports the selected copy for a local install in %s',
+    async (mode) => {
+      mkdirSync(claude('tdd'), { recursive: true });
+      writeFileSync(
+        join(claude('tdd'), 'SKILL.md'),
+        '---\nname: tdd\ndescription: old description\nmetadata:\n  version: 1.0.0\n---\n',
+      );
+      const spawn = vi.fn(() => {
+        installCodex('tdd');
+        writeFileSync(
+          join(agents('tdd'), 'SKILL.md'),
+          '---\nname: tdd\nmetadata:\n  version: 2.0.0\n---\n',
+        );
+        return ok();
+      });
+      const args = ['../clone', '-a', 'opencode', '-y', '-m', mode];
+      expect(await runAdd(args, { cwd: proj, spawn })).toBe(0);
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('tdd 2.0.0'));
+      if (mode !== 'sm')
+        expect(console.log).toHaveBeenCalledWith(
+          expect.stringMatching(/tdd\s+universal\s+copied.*~1 tok/),
+        );
+    },
+  );
+
+  it('removes a stale link to the local clone without removing the source', async () => {
+    const target = slnLink(claude('tdd'), 'tdd');
+    const spawn = vi.fn(() => {
+      installCodex('tdd');
+      return ok();
+    });
+    const args = ['../clone', '-a', 'opencode', '-y', '-m', 'sm'];
+    expect(await runAdd(args, { cwd: proj, spawn })).toBe(0);
+    expect(lstatSync(claude('tdd'), { throwIfNoEntry: false })).toBeUndefined();
+    expect(existsSync(join(target, 'SKILL.md'))).toBe(true);
   });
 
   it('without -a keeps a link into the new copy and removes a skl sln link', async () => {

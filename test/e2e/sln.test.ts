@@ -37,6 +37,32 @@ beforeEach(() => {
 afterEach(() => rmSync(TMP, { recursive: true, force: true }));
 
 describe('skl sln', () => {
+  it('links once per directory for codex claude-code opencode pi without warnings', () => {
+    const args = ['sln', '../clone', '-s', 'vitest', '-a', 'codex', 'claude-code', 'opencode', 'pi', '-y', '-m', 'sm'];
+    const { exitCode, stderr, stdout } = run(args, PROJ);
+    expect(exitCode, stderr).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout.trim()).toBe('Project scope · +1 skill symlinked · vitest 0.0.2');
+    for (const dir of ['.agents', '.claude']) {
+      expect(readlinkSync(join(PROJ, dir, 'skills/vitest'))).toBe('../../../clone/skills/vitest');
+    }
+    for (const dir of ['.opencode', '.pi']) expect(existsSync(join(PROJ, dir))).toBe(false);
+  });
+
+  it.each(['opencode', 'opencode codex', 'pi'])('manages one shared link for -a %s', (agents) => {
+    const link = join(PROJ, '.agents/skills/tdd');
+    const result = run(['sln', '../clone', '-s', 'tdd', '-a', ...agents.split(' '), '-y'], PROJ);
+    expect(result.exitCode).toBe(0);
+    expect(readlinkSync(link)).toBe('../../../clone/skills/tdd');
+    expect(existsSync(join(PROJ, '.claude/skills/tdd'))).toBe(false);
+    expect(run(['ls', '--names'], PROJ).stdout.trim()).toBe('tdd');
+    expect(run(['ls'], PROJ).stdout).toMatch(/tdd\s+symlinked\s+-/);
+    expect(run(['cost'], PROJ).stdout.match(/\btdd\b/g)).toHaveLength(1);
+    expect(run(['rm', 'tdd', '--agents-only', '-y'], PROJ).exitCode).toBe(0);
+    expect(lstatSync(link, { throwIfNoEntry: false })).toBeUndefined();
+    expect(existsSync(join(TMP, 'clone/skills/tdd/SKILL.md'))).toBe(true);
+  });
+
   it('lg (default) prints the progress line, a table and a summary, no links or skips', () => {
     const { stdout, exitCode } = run(['sln', '../clone', '-a', 'codex', 'claude-code', '-y'], PROJ);
     expect(exitCode).toBe(0);

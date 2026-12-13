@@ -14,19 +14,13 @@ import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } fr
 import { lockReadError, readLock, removeSkillFromLock } from '../lock/file';
 import { createConfirmer } from '../utils/confirm';
 import { rmSkillDir } from '../utils/fs-rm';
+import { AGENT_DIRS, type Agent, INSTALL_AGENTS, isAgent } from '../utils/install-agents';
 import { extractMode, type OutputMode } from '../utils/mode';
 import { createProgress } from '../utils/progress';
 import { scopeLabel } from '../utils/scope';
 import { extractFrontmatter, parseSkillMeta } from '../utils/skill-files';
 import { collectRows, readSkillVersions, renderSkillTable } from '../utils/skill-table';
 import { summaryLine } from './add';
-
-export type Agent = 'codex' | 'claude-code';
-
-export const AGENT_DIRS: Record<Agent, string> = {
-  codex: '.agents/skills',
-  'claude-code': '.claude/skills',
-};
 
 const PREFIX = 'skl sln';
 // sln has no -g yet, so it always links into the project
@@ -44,10 +38,6 @@ export interface SymlinkArgs {
 export type ParsedSymlinkArgs =
   | { kind: 'error'; message: string }
   | { kind: 'ok'; args: SymlinkArgs };
-
-function isAgent(value: string): value is Agent {
-  return value === 'codex' || value === 'claude-code';
-}
 
 function fail(message: string): ParsedSymlinkArgs {
   return { kind: 'error', message };
@@ -82,7 +72,7 @@ export function parseSymlinkArgs(argv: string[]): ParsedSymlinkArgs {
       if (tok === '-a' || tok === '--agent') {
         for (const value of values) {
           if (!isAgent(value))
-            return fail(`Unknown agent: "${value}". Use "codex" or "claude-code".`);
+            return fail(`Unknown agent: "${value}". Use ${INSTALL_AGENTS.join(', ')}.`);
           if (!agents.includes(value)) agents.push(value);
         }
         continue;
@@ -115,7 +105,7 @@ export function parseSymlinkArgs(argv: string[]): ParsedSymlinkArgs {
       source,
       skills: skillFlag ? skills : null,
       rejects,
-      agents: agents.length > 0 ? agents : ['codex', 'claude-code'],
+      agents: agents.length > 0 ? agents : [...INSTALL_AGENTS],
       yes,
     },
   };
@@ -207,7 +197,7 @@ export function planRemovals(opts: {
   );
   const out: StaleEntry[] = [];
   for (const name of opts.names) {
-    for (const dir of Object.values(AGENT_DIRS)) {
+    for (const dir of new Set(Object.values(AGENT_DIRS))) {
       if (opts.dirs.includes(dir)) continue;
       const dirAbs = join(opts.cwd, dir);
       if (linked.has(join(physicalPath(dirAbs), name))) continue;
@@ -447,7 +437,7 @@ export async function runSymlink(argv: string[], deps: SymlinkDeps = {}): Promis
     }
     return 1;
   }
-  const dirs = agents.map((a) => AGENT_DIRS[a]);
+  const dirs = [...new Set(agents.map((a) => AGENT_DIRS[a]))];
   // one group per skills folder: in a plugin repo each plugin has its own
   const groups = [...new Set(folderOf.values())]
     .map((f) => ({ skillsAbs: f, names: names.filter((n) => folderOf.get(n) === f) }))
@@ -532,7 +522,8 @@ export const SLN_HELP = [
   '',
   '  -s, --skill         Skill names (default: every skill except metadata.internal)',
   '  -x, --reject        Every skill except these',
-  '  -a, --agent         codex (.agents/skills), claude-code (.claude/skills) (default: both)',
+  '  -a, --agent         codex, opencode and pi share .agents/skills; claude-code uses .claude/skills',
+  '                      (default: all agents)',
   '  -y, --yes           Replace and remove existing copies without asking',
   '  -m, --mode          md (medium), lg (large, default): a "Symlinking N skills from <path>" line,',
   '                      a table and a "<scope> · +N skills symlinked · <names>" line',
