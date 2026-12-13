@@ -44,9 +44,9 @@ npx -y skl-x add sentimony/skills -s tdd -a codex claude-code -y -m sm
 
 ```text
 Installing 1 skill from https://github.com/sentimony/skills to Project scope ██████████ 100%
-skill    .agents    .claude  skills-lock.json      cost
-tdd    universal  symlinked         +          ~104 tok
-Project scope · +1 skill installed · tdd 0.0.16
+skill    .agents    .claude  skills-lock.json     cost
+tdd    universal  symlinked         +          ~81 tok
+Project scope · +1 skill installed · tdd 0.0.23
 ```
 
 Without `-m` (`lg`), the `npx skills add` output is shown as is, followed by the same lines when
@@ -95,21 +95,24 @@ npx -y skl-x sln ../skills -x scope-check echarts -y
 
 # Only the listed skills, only .claude/skills
 npx -y skl-x sln ../skills -s tdd cross-review -a claude-code
+
+# Link both skills in both directories
+npx -y skl-x sln ../skills -s tdd cross-review -y
 ```
 
 ```text
 Symlinking 2 skills from ../skills to Project scope ██████████ 100%
 skill           .agents    .claude  skills-lock.json      cost
-cross-review  symlinked  symlinked         -          ~186 tok
-tdd           symlinked  symlinked         -          ~125 tok
-Project scope · +2 skills symlinked · cross-review ⁰·⁰·² · tdd
+cross-review  symlinked  symlinked         -          ~131 tok
+tdd           symlinked  symlinked         -           ~81 tok
+Project scope · +2 skills symlinked · tdd 0.0.23 · cross-review 0.0.27
 ```
 
 In the last line of `add` and `sln` the skills are separated by ` · `, and a skill that has
 `metadata.version` in its `SKILL.md` shows it after a space. In a terminal, numeric dotted
-versions use superscript digits and middle dots (`cross-review ⁰·⁰·² · tdd`). Other version
+versions use superscript digits and middle dots (`tdd ⁰·⁰·²³ · cross-review ⁰·⁰·²⁷`). Other version
 text, including prerelease and build suffixes, stays unchanged. Redirected output keeps the
-original version (`cross-review 0.0.2 · tdd`).
+original version (`tdd 0.0.23 · cross-review 0.0.27`).
 `ls -m sm` does not show versions.
 
 - Without `-s`, every `<path>/skills/<name>/SKILL.md` is linked (or `<path>/<name>/SKILL.md`
@@ -117,7 +120,8 @@ original version (`cross-review 0.0.2 · tdd`).
   `metadata.internal: true` (as `npx skills add` does).
 - An existing copy or symlink with the same name is replaced after a
   `Replace N existing skills?` prompt, or at once with `-y`.
-- `skills-lock.json` is not changed. Global scope (`-g`) is not supported yet.
+- `sln` removes existing `skills-lock.json` entries for the selected skills and leaves other
+  entries intact. Global scope (`-g`) is not supported yet.
 - In a terminal the bar fills one cell every 50 ms, about half a second in all; in scripts and
   CI only the final line is printed.
 
