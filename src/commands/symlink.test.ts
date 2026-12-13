@@ -42,14 +42,14 @@ describe('parseSymlinkArgs', () => {
     });
   });
 
-  it('defaults agents to both and yes to false', () => {
+  it('defaults agents to all and yes to false', () => {
     expect(parseSymlinkArgs(['../skills', '-s', 'tdd'])).toEqual({
       kind: 'ok',
       args: {
         source: '../skills',
         skills: ['tdd'],
         rejects: [],
-        agents: ['codex', 'claude-code'],
+        agents: ['codex', 'claude-code', 'opencode', 'pi'],
         yes: false,
       },
     });
@@ -90,7 +90,7 @@ describe('parseSymlinkArgs', () => {
         source: '../skills',
         skills: null,
         rejects: ['a', 'b', 'd'],
-        agents: ['codex', 'claude-code'],
+        agents: ['codex', 'claude-code', 'opencode', 'pi'],
         yes: true,
       },
     });

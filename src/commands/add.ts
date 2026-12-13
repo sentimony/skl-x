@@ -2,10 +2,11 @@ import { spawn as spawnAsync, spawnSync } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { lockReadError, readLock } from '../lock/file';
 import { cyan, gray } from '../utils/ansi';
 import { rmSkillDir } from '../utils/fs-rm';
+import { AGENT_DIRS, isAgent } from '../utils/install-agents';
 import { extractMode } from '../utils/mode';
 import { createProgress, renderBar } from '../utils/progress';
 import { scopeLabel } from '../utils/scope';
@@ -83,9 +84,11 @@ export const ADD_HELP = [
   'Every argument except -m/--mode is passed to `npx skills add` unchanged;',
   'see `npx skills add --help`. Then, as skl rm beforehand would, it removes what npx',
   'left of each added skill in the other agent dir (e.g. a skl sln link).',
+  'For local sources, cleanup keeps real folders as they may contain the original skills.',
   '',
   'OPTIONS',
   '',
+  '  -a, --agent         codex, opencode and pi share .agents/skills; claude-code uses .claude/skills',
   '  -y, --yes           Skip npx prompts (needed by sm and md)',
   '  -m, --mode          lg (large, default): the npx output, then the md output',
   '                      md (medium): a progress line, a table of the changed skills and',
@@ -185,9 +188,10 @@ export function agentRoots(args: string[], roots: SkillRoots): string[] | null {
   });
   if (agents.length === 0) return null;
   if (agents.includes('*')) return [roots.agents, roots.claude];
+  const dirs = new Set(agents.filter(isAgent).map((agent) => AGENT_DIRS[agent]));
   return [
-    ...(agents.includes('codex') ? [roots.agents] : []),
-    ...(agents.includes('claude-code') ? [roots.claude] : []),
+    ...(dirs.has(AGENT_DIRS.codex) ? [roots.agents] : []),
+    ...(dirs.has(AGENT_DIRS['claude-code']) ? [roots.claude] : []),
   ];
 }
 
@@ -197,6 +201,25 @@ function realOrNull(p: string): string | null {
   } catch {
     return null;
   }
+}
+
+function contains(parent: string, child: string): boolean {
+  const path = relative(parent, child);
+  return !isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`);
+}
+
+// A local source can itself be an installed skill or a directory containing skills.
+// Keep the original (including files npx omits) even when reached through an alias.
+function localSources(args: string[], cwd: string): string[] {
+  const sources = new Set<string>();
+  for (const arg of args) {
+    if (!isAbsolute(arg) && !/^\.{1,2}(?:\/|$)/.test(arg)) continue;
+    const path = resolve(cwd, arg);
+    sources.add(path);
+    const real = realOrNull(path);
+    if (real) sources.add(real);
+  }
+  return [...sources];
 }
 
 // npx rewrites a skill only in the dirs of -a, and leaves an entry there that is already right
@@ -218,10 +241,19 @@ function removeLeftovers(
       const dir = join(root, name);
       const was = before.get(dir);
       if (was === undefined || now.get(dir) !== was) continue;
-      if (owned !== null && owned.includes(root)) continue;
+      if (owned?.includes(root)) continue;
       const other = join(both.find((r) => r !== root) ?? root, name);
       const real = realOrNull(dir);
       if (owned === null && real !== null && real === realOrNull(other)) continue;
+      if (scope.sources.length) {
+        // npx can discover sources through nested aliases. Its output cannot prove
+        // an unchanged folder is a stale copy, so never delete one for a local install.
+        if (!lstatSync(dir).isSymbolicLink()) continue;
+        // Resolve the parent only: unlinking a stale link never deletes its target.
+        const paths = [dir, join(realOrNull(root) ?? root, name)];
+        if (scope.sources.some((src) => paths.some((p) => contains(src, p) || contains(p, src))))
+          continue;
+      }
       rmSkillDir(dir, { allowedRoots: [scope.base] });
     }
   }
@@ -263,6 +295,7 @@ export function requestedSkills(args: string[]): string[] | null {
 
 interface AddScope {
   base: string;
+  sources: string[];
   label: string;
   roots: SkillRoots;
   lockPath: string;
@@ -274,10 +307,17 @@ function addScope(args: string[], deps: AddDeps): AddScope {
   const isGlobal = args.includes('-g') || args.includes('--global');
   const home = deps.home ?? homedir();
   const base = isGlobal ? home : (deps.cwd ?? process.cwd());
+  const roots: SkillRoots = {
+    agents: join(base, '.agents', 'skills'),
+    claude: join(base, '.claude', 'skills'),
+  };
+  const selected = agentRoots(args, roots);
+  if (selected?.length === 1) roots.metadataRoot = selected[0];
   return {
     base,
+    sources: localSources(args, deps.cwd ?? process.cwd()),
     label: scopeLabel(isGlobal),
-    roots: { agents: join(base, '.agents', 'skills'), claude: join(base, '.claude', 'skills') },
+    roots,
     lockPath: isGlobal ? join(home, '.agents', '.skill-lock.json') : join(base, 'skills-lock.json'),
     lockLabel: isGlobal ? '.agents/.skill-lock.json' : 'skills-lock.json',
   };

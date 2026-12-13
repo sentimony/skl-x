@@ -13,7 +13,9 @@ function rootFor(isGlobal: boolean, lockPath: string, kind: '.claude' | '.agents
 }
 
 export const listCommand = defineCommand({
-  meta: { description: 'List skills as a table: .agents, .claude and lock per skill' },
+  meta: {
+    description: 'List skills: .agents (Codex, OpenCode and Pi), .claude and lock per skill',
+  },
   args: {
     global: { type: 'boolean', alias: 'g', default: false, description: 'Use global scope' },
     names: {

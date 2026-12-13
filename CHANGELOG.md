@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.18 (2026-12-13)
+
+### Added
+
+1. `skl add` and `skl sln` recognize `-a opencode` and `-a pi`. OpenCode, Pi and Codex share
+   `.agents/skills`, so `ls`, `cost` and `rm` handle one entry even when you select all three.
+   Bash, Zsh and Fish completions suggest both new names.
+
+### Fixed
+
+1. After a local install, `skl add` keeps real folders in the other agent directory. Removing
+   them could delete the source, including files that `npx skills` omitted from the copy.
+   When `-a` selects one directory, `add` reports the version and cost from that directory.
+
 ## 0.4.17 (2026-12-02)
 
 ### Fixed

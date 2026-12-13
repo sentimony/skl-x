@@ -16,6 +16,8 @@ export type Install = 'real' | 'symlink' | 'broken';
 export interface SkillRoots {
   agents: string;
   claude: string;
+  // A single explicit add target takes precedence over a preserved local copy.
+  metadataRoot?: string;
 }
 
 export interface SkillRow {
@@ -37,9 +39,8 @@ export function getInstall(root: string, name: string): Install | undefined {
 
 // .claude first, as discoverSkills does; existsSync follows a symlinked skill dir
 export function firstSkillFile(roots: SkillRoots, name: string): string | undefined {
-  return [roots.claude, roots.agents]
-    .map((root) => join(root, name, 'SKILL.md'))
-    .find((p) => existsSync(p));
+  const dirs = roots.metadataRoot ? [roots.metadataRoot] : [roots.claude, roots.agents];
+  return dirs.map((root) => join(root, name, 'SKILL.md')).find((p) => existsSync(p));
 }
 
 // metadata.version of each installed SKILL.md; skills without one are left out

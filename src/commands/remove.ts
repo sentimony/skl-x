@@ -181,7 +181,7 @@ export const removeCommand = defineCommand({
     'agents-only': {
       type: 'boolean',
       default: false,
-      description: 'Only remove from .agents/skills; keep .claude/skills and the lock entry',
+      description: 'Remove from .agents/skills (Codex, OpenCode, Pi); keep .claude/skills and lock',
     },
     'claude-only': {
       type: 'boolean',

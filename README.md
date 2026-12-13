@@ -1,6 +1,6 @@
 # skl-x
 
-Install, audit and manage AI agent skills for Claude Code and Codex.
+Manage skills for Claude Code, Codex, OpenCode and Pi. Audit usage in Claude Code and Codex sessions.
 
 [![npm version](https://img.shields.io/npm/v/skl-x)](https://www.npmjs.com/package/skl-x)
 [![npm downloads](https://img.shields.io/npm/dm/skl-x)](https://www.npmjs.com/package/skl-x)
@@ -10,6 +10,10 @@ Install, audit and manage AI agent skills for Claude Code and Codex.
 [![codecov](https://codecov.io/gh/sentimony/skl-x/branch/main/graph/badge.svg)](https://codecov.io/gh/sentimony/skl-x)
 [![license](https://img.shields.io/npm/l/skl-x)](https://github.com/sentimony/skl-x/blob/main/LICENSE)
 [![node](https://img.shields.io/node/v/skl-x)](https://www.npmjs.com/package/skl-x)
+
+Codex, OpenCode and Pi share `.agents/skills` in a project and `~/.agents/skills` globally.
+Selecting all three creates one entry. `ls` shows it under `.agents`, `cost` counts it once,
+and `rm --agents-only` removes it for all three. `skl-x` leaves `.opencode/skills` and `.pi/skills` alone.
 
 ## Install skills
 
@@ -28,6 +32,9 @@ npx -y skl-x add sentimony/skills -l
 # Specific skills to specific agents, non-interactive
 npx -y skl-x add sentimony/skills -s tdd cross-review -a codex claude-code -y
 
+# Install for OpenCode
+npx -y skl-x add sentimony/skills -s tdd -a opencode -y
+
 # Hide the npx skills output, print a progress line, a table and a summary (needs -y)
 npx -y skl-x add sentimony/skills -s tdd -a codex claude-code -y -m md
 
@@ -37,9 +44,9 @@ npx -y skl-x add sentimony/skills -s tdd -a codex claude-code -y -m sm
 
 ```text
 Installing 1 skill from https://github.com/sentimony/skills to Project scope ██████████ 100%
-skill    .agents    .claude  skills-lock.json      cost
-tdd    universal  symlinked         +          ~104 tok
-Project scope · +1 skill installed · tdd 0.0.16
+skill    .agents    .claude  skills-lock.json     cost
+tdd    universal  symlinked         +          ~81 tok
+Project scope · +1 skill installed · tdd 0.0.23
 ```
 
 Without `-m` (`lg`), the `npx skills add` output is shown as is, followed by the same lines when
@@ -54,7 +61,8 @@ final line is printed. If `npx` fails, its full output is printed.
 
 `npx skills add` replaces a skill only in the dirs of `-a`. After it succeeds, `add` removes what
 is left of each added skill in the other agent dir, such as a `skl sln` link or a copy for the
-other agent, as `skl rm` before the install would. The target of a removed link is not touched.
+other agent, as `skl rm` before the install would. Cleanup keeps symlink targets. For local sources it also keeps real folders
+in the other agent directory because they may contain the original skills.
 Entries in the dirs of `-a` stay; without `-a`, so does an entry that resolves to the skill's
 entry in the other dir. If an added skill is missing for an agent of `-a`, `add` exits 1.
 
@@ -77,28 +85,34 @@ asks once.
 
 ```sh
 # Every skill in the clone
-npx -y skl-x sln ../skills -a codex claude-code -y
+npx -y skl-x sln ../skills -a codex claude-code opencode pi -y
+
+# Link one skill for OpenCode
+npx -y skl-x sln ../skills -s tdd -a opencode -y
 
 # Every skill except the listed ones
 npx -y skl-x sln ../skills -x scope-check echarts -y
 
 # Only the listed skills, only .claude/skills
 npx -y skl-x sln ../skills -s tdd cross-review -a claude-code
+
+# Link both skills in both directories
+npx -y skl-x sln ../skills -s tdd cross-review -y
 ```
 
 ```text
 Symlinking 2 skills from ../skills to Project scope ██████████ 100%
 skill           .agents    .claude  skills-lock.json      cost
-cross-review  symlinked  symlinked         -          ~186 tok
-tdd           symlinked  symlinked         -          ~125 tok
-Project scope · +2 skills symlinked · cross-review ⁰·⁰·² · tdd
+cross-review  symlinked  symlinked         -          ~131 tok
+tdd           symlinked  symlinked         -           ~81 tok
+Project scope · +2 skills symlinked · tdd 0.0.23 · cross-review 0.0.27
 ```
 
 In the last line of `add` and `sln` the skills are separated by ` · `, and a skill that has
 `metadata.version` in its `SKILL.md` shows it after a space. In a terminal, numeric dotted
-versions use superscript digits and middle dots (`cross-review ⁰·⁰·² · tdd`). Other version
+versions use superscript digits and middle dots (`tdd ⁰·⁰·²³ · cross-review ⁰·⁰·²⁷`). Other version
 text, including prerelease and build suffixes, stays unchanged. Redirected output keeps the
-original version (`cross-review 0.0.2 · tdd`).
+original version (`tdd 0.0.23 · cross-review 0.0.27`).
 `ls -m sm` does not show versions.
 
 - Without `-s`, every `<path>/skills/<name>/SKILL.md` is linked (or `<path>/<name>/SKILL.md`
@@ -106,7 +120,8 @@ original version (`cross-review 0.0.2 · tdd`).
   `metadata.internal: true` (as `npx skills add` does).
 - An existing copy or symlink with the same name is replaced after a
   `Replace N existing skills?` prompt, or at once with `-y`.
-- `skills-lock.json` is not changed. Global scope (`-g`) is not supported yet.
+- `sln` removes existing `skills-lock.json` entries for the selected skills and leaves other
+  entries intact. Global scope (`-g`) is not supported yet.
 - In a terminal the bar fills one cell every 50 ms, about half a second in all; in scripts and
   CI only the final line is printed.
 
@@ -114,7 +129,7 @@ original version (`cross-review 0.0.2 · tdd`).
 |---|---|
 | `--skill, -s <names...>` | Only these skills; a name starting with a space is skipped |
 | `--reject, -x <names...>` | Every skill except these (not with `-s`) |
-| `--agent, -a <agents...>` | `codex` (`.agents/skills`), `claude-code` (`.claude/skills`); default: both |
+| `--agent, -a <agents...>` | `codex`, `opencode` and `pi` (`.agents/skills`), `claude-code` (`.claude/skills`); default: all |
 | `--yes, -y` | Skip `npx` prompts (`add`); replace and remove existing copies and lock entries without asking (`sln`) |
 | `--mode, -m <mode>` | `lg` (`large`, default), `md` (`medium`), `sm` (`small`); `md` and `sm` in `add` need `-y` |
 
