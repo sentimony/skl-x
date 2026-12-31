@@ -67,6 +67,6 @@ bun run node_modules/.bin/vitest run --config vitest.e2e.config.ts
    (the first path of `git worktree list`). Where the two files disagree, this one wins.
    @AGENTS.local.md
 1. §9 Before a commit, merge or PR open the skill `git-gotchas`; before a shell script or a scripted text
-   edit, `shell-gotchas`; before running a subagent or an agent CLI, `agent-cli-gotchas`; before editing
-   a workflow, `actions-gotchas`. When the one you need is not installed, name it in one line of the
-   final reply and go on without it.
+   edit, `shell-gotchas`; before running a subagent or an agent CLI, and before writing a brief for one,
+   `agent-cli-gotchas`; before editing a workflow, `actions-gotchas`. When the one you need is not
+   installed, name it in one line of the final reply and go on without it.
