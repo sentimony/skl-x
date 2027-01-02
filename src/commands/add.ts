@@ -79,7 +79,7 @@ export const defaultSpawn: Spawner = (command, args, capture, onOutput) => {
 export const ADD_HELP = [
   'Install skills: run `npx -y skills add` with the same arguments.',
   '',
-  'USAGE skl-x add <source> [OPTIONS]',
+  'USAGE skl add <source> [OPTIONS]',
   '',
   'Every argument except -m/--mode is passed to `npx skills add` unchanged;',
   'see `npx skills add --help`. Then, as skl rm beforehand would, it removes what npx',

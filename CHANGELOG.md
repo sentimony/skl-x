@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.19 (2027-01-02)
+
+### Added
+
+1. `skl` installs with Homebrew (`brew install ihororlovskyi/tap/skl`) and with `install.sh`, which
+   puts it into `~/.local`. `skl update` and `skl uninstall` use the method that installed it.
+   The npm package stays `skl-x`, with both commands, `skl` and `skl-x`.
+1. `skl ls` shows the security audits of skills.sh in three columns: Gen Agent Trust Hub, Socket and
+   Snyk. It sends the names of public GitHub repositories and their skills to skills.sh and keeps the
+   answer for a day; `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1` turns this off.
+
+### Changed
+
+1. Help and messages call the tool `skl`.
+
 ## 0.4.18 (2026-12-13)
 
 ### Added

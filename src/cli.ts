@@ -89,9 +89,9 @@ if (!raw) process.argv = reorderRootFlagsToSubcommand(mergeAgentArgs(process.arg
 
 function printRootHelp(): void {
   const lines = [
-    `Audit and manage AI agent skills (skl-x v${version})`,
+    `Audit and manage AI agent skills (skl v${version})`,
     '',
-    'USAGE skl-x [OPTIONS] [COMMAND]',
+    'USAGE skl [OPTIONS] [COMMAND]',
     '',
     'OPTIONS',
     '',
@@ -109,8 +109,8 @@ function printRootHelp(): void {
     '  usage, usg       Show skill usage × cost (consumption) with missed rows',
     '  add              Install skills via `npx skills add`',
     '  sln              Symlink skills from a local clone into .agents/skills and .claude/skills',
-    '  update, up       Install the latest skl-x globally (npm i -g)',
-    '  uninstall        Remove the global skl-x (npm uninstall -g); skills stay',
+    '  update, up       Install the latest skl (npm, Homebrew or install.sh)',
+    '  uninstall        Remove the global skl; skills stay',
     '  completion       Print shell completion script (bash, zsh, fish)',
   ];
   console.log(lines.join('\n'));
@@ -134,8 +134,8 @@ function printRemoveHelp(): void {
   const lines = [
     'Remove skills from on-disk dirs and/or skills-lock.json.',
     '',
-    'USAGE skl-x remove [SKILL...] [OPTIONS]',
-    '       skl-x rm [SKILL...] [OPTIONS]',
+    'USAGE skl remove [SKILL...] [OPTIONS]',
+    '       skl rm [SKILL...] [OPTIONS]',
     '',
     'ARGUMENTS',
     '',
@@ -157,13 +157,13 @@ function printRemoveHelp(): void {
     '',
     'EXAMPLES',
     '',
-    '  skl-x rm brainstorming',
-    '  skl-x rm brainstorming writing-plans --yes',
-    '  skl-x rm .',
-    '  skl-x rm . -x web-debug typescript',
-    '  skl-x rm . -y -m sm',
-    '  skl-x rm brainstorming --agents-only',
-    '  skl-x rm brainstorming --lock-only',
+    '  skl rm brainstorming',
+    '  skl rm brainstorming writing-plans --yes',
+    '  skl rm .',
+    '  skl rm . -x web-debug typescript',
+    '  skl rm . -y -m sm',
+    '  skl rm brainstorming --agents-only',
+    '  skl rm brainstorming --lock-only',
   ];
   console.log(lines.join('\n'));
 }
@@ -203,7 +203,7 @@ function isRootVersion(argv: string[]): boolean {
 
 const main = defineCommand({
   meta: {
-    name: 'skl-x',
+    name: 'skl',
     version,
     description: 'Audit and manage AI agent skills',
   },

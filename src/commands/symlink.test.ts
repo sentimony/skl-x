@@ -625,7 +625,7 @@ describe('planSymlinks / runSymlink', () => {
 
   it('runSln prints its help and rejects conflicting modes before any change', async () => {
     expect(await runSln(['-h'], { cwd: proj })).toBe(0);
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('USAGE skl-x sln <path>'));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('USAGE skl sln <path>'));
     expect(await runSln(['../clone', '-y', '-m', 'md', '-m', 'sm'], { cwd: proj })).toBe(1);
     expect(console.error).toHaveBeenCalledWith('skl sln: conflicting modes: md and sm');
     expect(existsSync(join(proj, '.agents'))).toBe(false);

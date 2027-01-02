@@ -91,9 +91,9 @@ _skl_x() {
     'completion:Print shell completion script'
     'add:Install skills via npx skills add'
     'sln:Symlink skills from a local clone'
-    'update:Install the latest skl-x globally'
+    'update:Install the latest skl'
     'up:Alias for update'
-    'uninstall:Remove the global skl-x'
+    'uninstall:Remove the global skl'
   )
   if (( CURRENT == 2 )); then
     _describe 'command' cmds

@@ -53,9 +53,17 @@ describe('runUninstall', () => {
   it('asks, removes the global install with npm and drops the cache', async () => {
     const d = deps();
     expect(await runUninstall([], d.deps)).toBe(0);
-    expect(d.asked).toEqual(['Remove skl-x 0.4.12 from the global npm install?']);
+    expect(d.asked).toEqual(['Remove skl 0.4.12 from the global npm install?']);
     expect(d.calls).toEqual([{ command: 'npm', args: ['uninstall', '-g', 'skl-x'] }]);
-    expect(out).toEqual(['==> Removing skl-x 0.4.12', 'skl-x 0.4.12 removed.', COMPLETION_NOTE]);
+    expect(out).toEqual(['==> Removing skl 0.4.12', 'skl 0.4.12 removed.', COMPLETION_NOTE]);
+    expect(d.cacheRemoved()).toBe(1);
+  });
+
+  it('removes a Homebrew copy with brew', async () => {
+    const d = deps({ install: () => 'homebrew' });
+    expect(await runUninstall([], d.deps)).toBe(0);
+    expect(d.asked).toEqual(['Remove skl 0.4.12 from Homebrew?']);
+    expect(d.calls).toEqual([{ command: 'brew', args: ['uninstall', 'ihororlovskyi/tap/skl'] }]);
     expect(d.cacheRemoved()).toBe(1);
   });
 
@@ -78,14 +86,14 @@ describe('runUninstall', () => {
     const d = deps({ spawn: () => ({ status: 243 }) });
     expect(await runUninstall(['-y'], d.deps)).toBe(1);
     expect(err.join('\n')).toContain('npm uninstall -g skl-x failed (exit code 243)');
-    expect(out).not.toContain('skl-x 0.4.12 removed.');
+    expect(out).not.toContain('skl 0.4.12 removed.');
     expect(d.cacheRemoved()).toBe(0);
   });
 
   it('under npx removes nothing and asks nothing', async () => {
     const d = deps({ install: () => 'npx' });
     expect(await runUninstall([], d.deps)).toBe(0);
-    expect(out).toEqual(['skl-x 0.4.12 runs through npx: there is no global install to remove']);
+    expect(out).toEqual(['skl 0.4.12 runs through npx: there is no global install to remove']);
     expect(d.asked).toEqual([]);
     expect(d.calls).toEqual([]);
   });
@@ -93,7 +101,7 @@ describe('runUninstall', () => {
   it('from a local copy exits 1 and names its folder', async () => {
     const d = deps({ install: () => 'local', cliPath: '/work/skl-x/dist/cli.js' });
     expect(await runUninstall(['-y'], d.deps)).toBe(1);
-    expect(err.join('\n')).toContain('skl-x runs from /work/skl-x, not from a global npm install');
+    expect(err.join('\n')).toContain('skl runs from /work/skl-x, not from a global install');
     expect(d.calls).toEqual([]);
     expect(d.cacheRemoved()).toBe(0);
   });

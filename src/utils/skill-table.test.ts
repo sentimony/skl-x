@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setColorEnabled } from './ansi';
+import type { AuditResult } from './audits';
 import {
   collectRows,
   readSkillVersions,
@@ -36,6 +37,28 @@ describe('renderSkillTable', () => {
       'old-skill                -          -         +                    ~? tok',
       'webapp-debugger  symlinked     broken         -          (no frontmatter)',
       '4 skills                 2          3         2                  ~262 tok',
+    ]);
+  });
+
+  it('adds a column per security audit', () => {
+    const rows: SkillRow[] = ['a', 'b', 'c', 'd'].map((name) => ({
+      name,
+      inLock: true,
+      cost: 'missing',
+    }));
+    const audits = new Map<string, AuditResult>([
+      ['a', { ath: 'safe', socket: 0, snyk: 'medium' }],
+      ['b', { ath: 'critical', socket: 1, snyk: 'new-level' }],
+      ['c', 'unknown'],
+    ]);
+    const lines = renderSkillTable(rows, { lockLabel: 'lock', total: true, audits });
+    expect(lines).toEqual([
+      'skill     .agents  .claude  lock    cost  Gen Agent Trust Hub    Socket      Snyk',
+      'a               -        -   +    ~? tok                 Safe  0 alerts  Med Risk',
+      'b               -        -   +    ~? tok             Critical   1 alert         -',
+      'c               -        -   +    ~? tok                    ?         ?         ?',
+      'd               -        -   +    ~? tok                    -         -         -',
+      '4 skills        0        0   4    ~0 tok',
     ]);
   });
 

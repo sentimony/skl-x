@@ -11,13 +11,13 @@ describe('skl update', () => {
     const r = run([cmd]);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toBe('');
-    expect(r.stderr).toContain(`skl-x runs from ${process.cwd()}, not from a global npm install`);
+    expect(r.stderr).toContain(`skl runs from ${process.cwd()}, not from a global install`);
   });
 
   it('up -h prints the usage', () => {
     const r = run(['up', '-h']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('USAGE skl-x update');
+    expect(r.stdout).toContain('USAGE skl update');
   });
 
   it('is listed in the root help', () => {
@@ -30,17 +30,17 @@ describe('skl uninstall', () => {
     const r = run(['uninstall', '-y']);
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toBe('');
-    expect(r.stderr).toContain(`skl-x runs from ${process.cwd()}, not from a global npm install`);
+    expect(r.stderr).toContain(`skl runs from ${process.cwd()}, not from a global install`);
   });
 
   it('-h prints the usage', () => {
     const r = run(['uninstall', '-h']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('USAGE skl-x uninstall [-y]');
+    expect(r.stdout).toContain('USAGE skl uninstall [-y]');
   });
 
   it('is listed in the root help', () => {
-    expect(run(['-h']).stdout).toContain('uninstall        Remove the global skl-x');
+    expect(run(['-h']).stdout).toContain('uninstall        Remove the global skl');
   });
 });
 

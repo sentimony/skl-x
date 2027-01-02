@@ -1,7 +1,9 @@
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { defineCommand } from 'citty';
+import { readLock } from '../lock/file';
 import { gray } from '../utils/ansi';
+import { readAudits } from '../utils/audits';
 import { discoverSkills } from '../utils/discover-skills';
 import { extractMode } from '../utils/mode';
 import { scopeHeader, scopeLockPath } from '../utils/scope';
@@ -30,7 +32,7 @@ export const listCommand = defineCommand({
         'sm (small): one "<scope> · N skills · ~X tok" line; md, lg (default): the table',
     },
   },
-  run({ args }) {
+  async run({ args }) {
     // citty only documents -m; extractMode gives the same errors as rm, add and sln
     const subcmdIdx = process.argv.findIndex((a) => a === 'list' || a === 'ls');
     const mode = extractMode(process.argv.slice(subcmdIdx + 1));
@@ -73,6 +75,8 @@ export const listCommand = defineCommand({
       return;
     }
     const lockLabel = args.global ? '.agents/.skill-lock.json' : 'skills-lock.json';
-    for (const line of renderSkillTable(rows, { lockLabel, total: true })) console.log(line);
+    const audits = await readAudits(readLock(lockPath).skills);
+    for (const line of renderSkillTable(rows, { lockLabel, total: true, audits }))
+      console.log(line);
   },
 });

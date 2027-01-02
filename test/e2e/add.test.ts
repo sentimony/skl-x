@@ -141,7 +141,7 @@ describe('skl add', () => {
   it('-h prints its own help', () => {
     const { stdout, exitCode } = run(['add', '-h'], TMP, ENV);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('USAGE skl-x add');
+    expect(stdout).toContain('USAGE skl add');
     expect(stdout).not.toContain('-ln');
   });
 

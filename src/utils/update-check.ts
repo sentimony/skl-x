@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { get } from 'node:https';
 import { homedir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 
 const PKG = 'skl-x';
+export const BREW_FORMULA = 'ihororlovskyi/tap/skl';
 const TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 1500;
 
@@ -45,7 +46,14 @@ export function writeCache(cache: Cache, path: string = getCachePath()): void {
   }
 }
 
-export type InstallKind = 'global' | 'npx' | 'local';
+export type InstallKind = 'global' | 'npx' | 'homebrew' | 'script' | 'local';
+
+// The folder and the link that install.sh makes, and the file that marks the folder as its own
+export function scriptInstallPaths(): { dir: string; link: string; marker: string } {
+  const local = join(homedir(), '.local');
+  const dir = join(local, 'share', 'skl');
+  return { dir, link: join(local, 'bin', 'skl'), marker: join(dir, '.install-sh') };
+}
 
 export function realOrSelf(p: string): string {
   try {
@@ -56,13 +64,16 @@ export function realOrSelf(p: string): string {
 }
 
 // global: the CLI lives in <npm root -g>/skl-x; the bin is a symlink, so compare real paths.
-// globalRoot is lazy: under npx there is no need to spawn npm.
+// homebrew: <prefix>/Cellar/skl/<version>/libexec. globalRoot is lazy: only npm needs the spawn.
 export function detectInstall(
   cliPath: string = process.argv[1] ?? '',
   globalRoot: () => string | undefined = npmGlobalRoot,
 ): InstallKind {
   const cli = realOrSelf(cliPath);
   if (cli.split(/[\\/]/).includes('_npx')) return 'npx';
+  if (/\/Cellar\/skl\//.test(cli)) return 'homebrew';
+  const { dir, marker } = scriptInstallPaths();
+  if (existsSync(marker) && cli.startsWith(realOrSelf(dir) + sep)) return 'script';
   const root = globalRoot();
   if (root && cli.startsWith(join(realOrSelf(root), PKG) + sep)) return 'global';
   return 'local';
@@ -129,7 +140,8 @@ export async function maybePrintUpdateNotice(currentVersion: string): Promise<vo
   }
 
   if (latest && compareVersions(latest, currentVersion) > 0) {
-    const hint = detectInstall() === 'global' ? 'skl update' : `npm i -g ${PKG}`;
+    const install = detectInstall();
+    const hint = install === 'npx' || install === 'local' ? `npm i -g ${PKG}` : 'skl update';
     process.stderr.write(`\nUpdate available: ${currentVersion} → ${latest}\nRun: ${hint}\n\n`);
   }
 }

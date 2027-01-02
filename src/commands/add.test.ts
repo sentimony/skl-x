@@ -108,7 +108,7 @@ describe('runAdd - lg mode', () => {
     expect(await runAdd(['-ln', '--help'], { spawn, cwd: proj })).toBe(0);
     expect(spawn).not.toHaveBeenCalled();
     expect(console.log).toHaveBeenCalledWith(ADD_HELP);
-    expect(ADD_HELP).toContain('USAGE skl-x add <source>');
+    expect(ADD_HELP).toContain('USAGE skl add <source>');
     expect(ADD_HELP).not.toMatch(/-ln|--link/);
   });
 

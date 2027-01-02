@@ -1,4 +1,4 @@
-# skl-x
+# skl
 
 Manage skills for Claude Code, Codex, OpenCode and Pi. Audit usage in Claude Code and Codex sessions.
 
@@ -13,7 +13,29 @@ Manage skills for Claude Code, Codex, OpenCode and Pi. Audit usage in Claude Cod
 
 Codex, OpenCode and Pi share `.agents/skills` in a project and `~/.agents/skills` globally.
 Selecting all three creates one entry. `ls` shows it under `.agents`, `cost` counts it once,
-and `rm --agents-only` removes it for all three. `skl-x` leaves `.opencode/skills` and `.pi/skills` alone.
+and `rm --agents-only` removes it for all three. `skl` leaves `.opencode/skills` and `.pi/skills` alone.
+
+## Install
+
+```sh
+# Homebrew, macOS and Linux: brings its own Node.js
+brew tap ihororlovskyi/tap
+brew trust --formula ihororlovskyi/tap/skl
+brew install ihororlovskyi/tap/skl
+
+# install.sh: ~/.local/share/skl and a link in ~/.local/bin, needs Node.js 22 or newer
+curl -fsSL https://raw.githubusercontent.com/sentimony/skl-x/main/install.sh | sh
+
+# npm: the package is skl-x, the command is skl
+npm i -g skl-x
+```
+
+`skl update` and `skl uninstall` work the way `skl` was installed. Keep one install: with two, the
+first one in `PATH` runs. Without an install, `npx -y skl-x <command>` runs the same tool.
+The npm package and install.sh require Node.js 22 or newer.
+
+To skip the daily update check set `SKL_X_NO_UPDATE_CHECK=1` (`SKLX_NO_UPDATE_CHECK` still
+works).
 
 ## Install skills
 
@@ -21,7 +43,7 @@ and `rm --agents-only` removes it for all three. `skl-x` leaves `.opencode/skill
 npx -y skl-x add sentimony/skills
 ```
 
-`skl-x add` runs `npx -y skills add` with the same arguments, so every
+`skl add` runs `npx -y skills add` with the same arguments, so every
 [source format](https://github.com/vercel-labs/skills#source-formats) and option of
 `npx skills add` works as is.
 
@@ -68,7 +90,7 @@ entry in the other dir. If an added skill is missing for an agent of `-a`, `add`
 
 ### Local skills
 
-`skl-x sln <path>` symlinks `<path>/skills/<name>` into `.agents/skills` and
+`skl sln <path>` symlinks `<path>/skills/<name>` into `.agents/skills` and
 `.claude/skills`. The links point straight at the clone, so edits there show up without
 reinstalling. `<path>` may also be the skills folder itself, such as
 `../skills/plugins/devflow/skills`. When neither holds skills, `sln` searches `<path>`: every
@@ -194,23 +216,23 @@ is no longer installed is shown in red with `~? tok`.
 
 | Command | Alias | Description |
 |---|---|---|
-| `skl-x list` | `ls` | Table of skills: `.agents`, `.claude`, lock and cost per skill |
-| `skl-x remove` | `rm` | Remove skills from disk and `skills-lock.json` |
-| `skl-x update` | `up` | Install the latest skl-x globally (`npm i -g`); only a global npm install |
-| `skl-x uninstall` | | Remove the global skl-x (`npm uninstall -g`) and its update-check cache; skills stay |
-| `skl-x completion` | | Print a shell completion script |
+| `skl list` | `ls` | Table of skills: `.agents`, `.claude`, lock and cost per skill |
+| `skl remove` | `rm` | Remove skills from disk and `skills-lock.json` |
+| `skl update` | `up` | Install the latest skl with npm, Homebrew or install.sh, whichever installed it |
+| `skl uninstall` | | Remove the global skl and its cache; skills stay |
+| `skl completion` | | Print a shell completion script |
 
-`skl-x` with no command opens a menu in a terminal and prints `cost` otherwise.
+`skl` with no command opens a menu in a terminal and prints `cost` otherwise.
 
-### `skl-x list`
+### `skl list`
 
 ```text
 Project scope
-skill              .agents    .claude  skills-lock.json      cost
-cross-review     universal  symlinked         +          ~186 tok
-echarts                  -     copied         -           ~98 tok
-old-skill                -          -         +            ~? tok
-webapp-debugger  symlinked     broken         -            ~? tok
+skill              .agents    .claude  skills-lock.json      cost  Gen Agent Trust Hub    Socket       Snyk
+cross-review     universal  symlinked         +          ~186 tok                 Safe  0 alerts  High Risk
+echarts                  -     copied         -           ~98 tok                    -         -          -
+old-skill                -          -         +            ~? tok                 Safe   1 alert   Low Risk
+webapp-debugger  symlinked     broken         -            ~? tok                    -         -          -
 4 skills                 2          3         2          ~284 tok
 ```
 
@@ -223,30 +245,39 @@ webapp-debugger  symlinked     broken         -            ~? tok
 | `-` | not there |
 | `+` | in the lock; red when the skill is on neither disk |
 
-`skl-x ls --names` prints one name per line, for scripts and completion. `skl-x ls -m sm` prints
+The last three columns are the [security audits of skills.sh](https://skills.sh/audits) for the skill
+in its source repository; local edits are not audited. `-` means no audit: skills.sh has none, or the
+lock has no public GitHub source for the skill. `?` means the request failed or is turned off.
+
+For these columns `skl ls` sends the repository and its skill names to skills.sh, only after
+github.com shows that the repository is public, and keeps the answer in `~/.cache/skl-x` for a day.
+`DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1` turns the requests off, as in `npx skills`.
+`ls --names` and `ls -m sm` never make them.
+
+`skl ls --names` prints one name per line, for scripts and completion. `skl ls -m sm` prints
 one line, `Project scope · 30 skills · ~3,333 tok` (`<scope> · No skills` when empty); `md` and
 `lg` print the table.
 
-### `skl-x remove`
+### `skl remove`
 
 ```sh
-skl-x rm tdd                     # plan, Proceed? [y/n], then Clean lock? [y/n]
-skl-x rm .                       # every skill in scope
-skl-x rm . -x tdd cross-review   # every skill except the listed ones
-skl-x rm tdd -y                  # no prompts, no plan
-skl-x rm . -y -m sm              # one line: Project scope · -30 skills removed · ~3,333 tok
-skl-x rm tdd --lock-only         # also --agents-only, --claude-only
-skl-x rm tdd -g                  # global scope
+skl rm tdd                     # plan, Proceed? [y/n], then Clean lock? [y/n]
+skl rm .                       # every skill in scope
+skl rm . -x tdd cross-review   # every skill except the listed ones
+skl rm tdd -y                  # no prompts, no plan
+skl rm . -y -m sm              # one line: Project scope · -30 skills removed · ~3,333 tok
+skl rm tdd --lock-only         # also --agents-only, --claude-only
+skl rm tdd -g                  # global scope
 ```
 
-### `skl-x completion`
+### `skl completion`
 
 Tab-completes subcommands and skill names for `rm`. Needs a global install.
 
 ```sh
-skl-x completion bash >> ~/.bashrc
-skl-x completion zsh >> ~/.zshrc
-skl-x completion fish > ~/.config/fish/completions/skl.fish
+skl completion bash >> ~/.bashrc
+skl completion zsh >> ~/.zshrc
+skl completion fish > ~/.config/fish/completions/skl.fish
 ```
 
 ## Scope
@@ -259,13 +290,7 @@ skl-x completion fish > ~/.config/fish/completions/skl.fish
 
 `skl usage` is always project scope. `skl add` and `skl sln` write into the current directory.
 
-## Global install
-
-```sh
-npm i -g skl-x    # provides `skl-x` and the short `skl`
-skl update        # later: install the latest version globally (alias `skl up`)
-skl uninstall     # remove it: asks first, -y skips the question
-```
+## Moving from an older package
 
 Moving from `@sentimony/sklx` or `skillio`: all three packages install the `skl` bin, so
 remove the old one first:
@@ -273,11 +298,6 @@ remove the old one first:
 ```sh
 npm rm -g @sentimony/sklx skillio && npm i -g skl-x
 ```
-
-To skip the daily update check set `SKL_X_NO_UPDATE_CHECK=1` (`SKLX_NO_UPDATE_CHECK` still
-works).
-
-Requires Node.js 22 or newer.
 
 ## License
 

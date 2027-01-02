@@ -1,6 +1,7 @@
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { gray } from '../utils/ansi';
 import {
+  BREW_FORMULA,
   compareVersions,
   detectInstall,
   fetchLatest,
@@ -8,13 +9,26 @@ import {
   realOrSelf,
   writeCache,
 } from '../utils/update-check';
-import { defaultSpawn, type Spawner } from './add';
+import { defaultSpawn, type Spawner, type SpawnOutcome } from './add';
 
 const PREFIX = 'skl update';
 const NPX_LATEST = 'npx -y --prefer-online skl-x';
 
 export function localCopyMessage(cliPath: string): string {
-  return `skl-x runs from ${dirname(dirname(realOrSelf(cliPath)))}, not from a global npm install`;
+  return `skl runs from ${dirname(dirname(realOrSelf(cliPath)))}, not from a global install`;
+}
+
+// 0 or 1 for the exit code; a failure goes to stderr
+export function reportSpawn(
+  prefix: string,
+  command: string,
+  args: string[],
+  r: SpawnOutcome,
+): number {
+  if (r.status === 0) return 0;
+  const reason = r.error ? r.error.message : `exit code ${r.status}`;
+  console.error(`${prefix}: ${command} ${args.join(' ')} failed (${reason})`);
+  return 1;
 }
 
 export interface UpdateDeps {
@@ -27,11 +41,11 @@ export interface UpdateDeps {
 }
 
 export const UPDATE_HELP = [
-  'Install the latest skl-x from npm globally (npm i -g skl-x@<latest>).',
-  'Only a global npm install is updated: under npx or from a local copy nothing is installed (a local copy says so on stderr, exit 0).',
+  'Install the latest skl the way it was installed: npm (npm i -g skl-x@<latest>), Homebrew or install.sh.',
+  'Only a global install is updated: under npx or from a local copy nothing is installed (a local copy says so on stderr, exit 0).',
   '',
-  'USAGE skl-x update',
-  '       skl-x up',
+  'USAGE skl update',
+  '       skl up',
   '',
   'OPTIONS',
   '',
@@ -55,14 +69,20 @@ export async function runUpdate(argv: string[], deps: UpdateDeps): Promise<numbe
     console.error(`${PREFIX}: ${localCopyMessage(cliPath)}; update that copy by hand`);
     return 0;
   }
+  const spawn = deps.spawn ?? defaultSpawn;
+  if (install === 'homebrew') {
+    const args = ['upgrade', BREW_FORMULA];
+    console.log(`Updating skl via \`brew ${args.join(' ')}\`...`);
+    return reportSpawn(PREFIX, 'brew', args, await spawn('brew', args, false));
+  }
   const latest = await (deps.latest ?? fetchLatest)();
   if (install === 'npx') {
     // without --prefer-online npx may run an older copy from its cache
     console.log(
       gray(
         latest && compareVersions(latest, deps.version) > 0
-          ? `skl-x ${deps.version} runs through npx; the latest is ${latest}: ${NPX_LATEST}`
-          : `skl-x ${deps.version} runs through npx, which takes the latest version: ${NPX_LATEST}`,
+          ? `skl ${deps.version} runs through npx; the latest is ${latest}: ${NPX_LATEST}`
+          : `skl ${deps.version} runs through npx, which takes the latest version: ${NPX_LATEST}`,
       ),
     );
     return 0;
@@ -75,19 +95,18 @@ export async function runUpdate(argv: string[], deps: UpdateDeps): Promise<numbe
     deps.saveLatest ?? ((v: string) => writeCache({ checkedAt: Date.now(), latest: v }));
   if (compareVersions(latest, deps.version) <= 0) {
     saveLatest(latest);
-    console.log(gray(`skl-x ${deps.version} is already the latest`));
+    console.log(gray(`skl ${deps.version} is already the latest`));
     return 0;
   }
-  const args = ['i', '-g', `skl-x@${latest}`];
-  console.log(`Updating skl-x via \`npm ${args.join(' ')}\`...`);
-  console.log(`==> Updating skl-x from ${deps.version} to ${latest}`);
-  const r = await (deps.spawn ?? defaultSpawn)('npm', args, false);
-  if (r.status !== 0) {
-    const reason = r.error ? r.error.message : `exit code ${r.status}`;
-    console.error(`${PREFIX}: npm ${args.join(' ')} failed (${reason})`);
-    return 1;
-  }
+  const [command, args] =
+    install === 'script'
+      ? ['sh', [join(dirname(dirname(realOrSelf(cliPath))), 'install.sh'), latest]]
+      : ['npm', ['i', '-g', `skl-x@${latest}`]];
+  console.log(`Updating skl via \`${command} ${args.join(' ')}\`...`);
+  console.log(`==> Updating skl from ${deps.version} to ${latest}`);
+  const status = reportSpawn(PREFIX, command, args, await spawn(command, args, false));
+  if (status !== 0) return status;
   saveLatest(latest);
-  console.log(`skl-x ${latest} installed successfully.`);
+  console.log(`skl ${latest} installed successfully.`);
   return 0;
 }
