@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`skl-x` is a CLI, published on npm, that manages agent skills for Claude Code, Codex, OpenCode and Pi.
+`skl` is a CLI, published on npm as `skl-x`, that manages agent skills for Claude Code, Codex, OpenCode and Pi.
 [README.md](README.md) describes the commands.
 
 ## Layout
@@ -8,6 +8,7 @@
 1. `src/` - the TypeScript source, with `*.test.ts` unit tests beside the code.
 1. `test/e2e/` - tests of the built CLI; `test/fixtures/` - their data.
 1. `dist/` - the build output, gitignored and the only directory in the npm package.
+1. `install.sh` - the installer without npm. It is in the npm package too: `skl update` runs that copy.
 
 ## Checks
 
@@ -29,6 +30,8 @@ bun run node_modules/.bin/vitest run --config vitest.e2e.config.ts
    top of [CHANGELOG.md](CHANGELOG.md).
 1. A pushed tag `vX.Y.Z` publishes the package to npm (`.github/workflows/release.yml`) and must equal
    the `package.json` version. Push a tag only when the user asks for the release.
+1. After the release set the same version and its checksum in `Formula/skl.rb` of
+   `ihororlovskyi/homebrew-tap`: the update notice of a Homebrew install follows npm.
 
 ## Git and replies
 

@@ -5,28 +5,28 @@ import { run } from './helpers';
 
 const EMPTY = resolve(__dirname, '..', 'fixtures', 'list', 'empty-local');
 
-describe('skl-x identity', () => {
+describe('skl identity', () => {
   it.each([[['-v']], [['-h']], [['ls']]])('prints no deprecation line for %j', (args) => {
     const { stderr } = run(args, EMPTY);
     expect(stderr).not.toMatch(/deprecated|skillio/);
   });
 
-  it('names skl-x in root help', () => {
+  it('names skl in root help', () => {
     const { stdout } = run(['-h'], EMPTY);
-    expect(stdout).toContain('(skl-x v');
-    expect(stdout).toContain('USAGE skl-x [OPTIONS] [COMMAND]');
+    expect(stdout).toContain('(skl v');
+    expect(stdout).toContain('USAGE skl [OPTIONS] [COMMAND]');
     expect(stdout).not.toMatch(/skillio|sklx/);
   });
 
-  it('names skl-x in rm, add and sln help', () => {
+  it('names skl in rm, add and sln help', () => {
     const rm = run(['rm', '-h'], EMPTY).stdout;
-    expect(rm).toContain('USAGE skl-x remove');
+    expect(rm).toContain('USAGE skl remove');
     expect(rm).not.toMatch(/skillio|sklx/);
     expect(rm).toContain('md (medium), sm (small)');
     const add = run(['add', '-h'], EMPTY).stdout;
-    expect(add).toContain('USAGE skl-x add');
+    expect(add).toContain('USAGE skl add');
     expect(add).not.toMatch(/skillio|sklx/);
-    expect(run(['sln', '-h'], EMPTY).stdout).toContain('USAGE skl-x sln <path>');
+    expect(run(['sln', '-h'], EMPTY).stdout).toContain('USAGE skl sln <path>');
   });
 });
 

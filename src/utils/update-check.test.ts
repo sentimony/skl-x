@@ -74,6 +74,13 @@ describe('detectInstall', () => {
     expect(detectInstall(join(TMP, 'bin', 'skl'), () => root)).toBe('global');
   });
 
+  it('is homebrew in the Cellar and does not ask npm for the global root', () => {
+    const cli = seedCli(join(TMP, 'Cellar', 'skl', '0.4.19', 'libexec'));
+    const globalRoot = vi.fn(() => undefined);
+    expect(detectInstall(cli, globalRoot)).toBe('homebrew');
+    expect(globalRoot).not.toHaveBeenCalled();
+  });
+
   it('is npx under a _npx folder and does not ask npm for the global root', () => {
     const cli = seedCli(join(TMP, '_npx', 'abc', 'node_modules', 'skl-x'));
     const globalRoot = vi.fn(() => join(TMP, 'lib', 'node_modules'));

@@ -79,10 +79,10 @@ describe('skl ls', () => {
     expect(stdout).toBe(
       [
         'Project scope',
-        'skill      .agents  .claude  skills-lock.json     cost',
-        'skill-bar        -   copied         +          ~11 tok',
-        'skill-baz        -        -         +           ~? tok',
-        'skill-foo        -   copied         +          ~13 tok',
+        'skill      .agents  .claude  skills-lock.json     cost  Gen Agent Trust Hub  Socket  Snyk',
+        'skill-bar        -   copied         +          ~11 tok                    -       -     -',
+        'skill-baz        -        -         +           ~? tok                    -       -     -',
+        'skill-foo        -   copied         +          ~13 tok                    -       -     -',
         '3 skills         0        2         3          ~24 tok',
         '',
       ].join('\n'),
@@ -99,11 +99,11 @@ describe('skl ls', () => {
     expect(stdout).toBe(
       [
         'Project scope',
-        'skill       .agents    .claude  skills-lock.json    cost',
-        'a         universal  symlinked         +          ~0 tok',
-        'b                 -     copied         -          ~0 tok',
-        'c                 -     broken         -          ~? tok',
-        'd                 -          -         +          ~? tok',
+        'skill       .agents    .claude  skills-lock.json    cost  Gen Agent Trust Hub  Socket  Snyk',
+        'a         universal  symlinked         +          ~0 tok                    -       -     -',
+        'b                 -     copied         -          ~0 tok                    -       -     -',
+        'c                 -     broken         -          ~? tok                    -       -     -',
+        'd                 -          -         +          ~? tok                    -       -     -',
         '4 skills          1          3         2          ~0 tok',
         '',
       ].join('\n'),
@@ -121,8 +121,23 @@ describe('skl ls', () => {
     expect(r.stdout).toContain('\x1b[32mcopied\x1b[0m');
     expect(r.stdout).toContain('\x1b[31mbroken\x1b[0m');
     const lines = r.stdout.split('\n');
-    expect(lines.find((l) => l.startsWith('\x1b[36md\x1b[0m '))).toMatch(/\x1b\[31m\+\x1b\[0m +~\? tok$/);
-    expect(lines.find((l) => l.startsWith('\x1b[36ma\x1b[0m '))).toMatch(/\x1b\[32m\+\x1b\[0m +~0 tok$/);
+    expect(lines.find((l) => l.startsWith('\x1b[36md\x1b[0m '))).toMatch(/\x1b\[31m\+\x1b\[0m +~\? tok /);
+    expect(lines.find((l) => l.startsWith('\x1b[36ma\x1b[0m '))).toMatch(/\x1b\[32m\+\x1b\[0m +~0 tok /);
+  });
+
+  it('shows cached security audits', () => {
+    tmp = mkdtempSync(join(tmpdir(), 'skl-ls-audits-'));
+    const entry = { source: 'acme/skills', sourceType: 'github' };
+    writeFileSync(join(tmp, 'skills-lock.json'), JSON.stringify({ skills: { a: entry } }));
+    mkdirSync(join(tmp, '.cache', 'skl-x'), { recursive: true });
+    const skills = { a: { ath: 'safe', socket: 2, snyk: 'high' } };
+    writeFileSync(
+      join(tmp, '.cache', 'skl-x', 'audits.json'),
+      JSON.stringify({ 'acme/skills': { checkedAt: Date.now(), skills } }),
+    );
+    expect(run(['ls'], tmp, { HOME: tmp }).stdout.split('\n')[2]).toBe(
+      'a              -        -         +          ~? tok                 Safe  2 alerts  High Risk',
+    );
   });
 
   it('prints "No skills in scope." for an empty scope', () => {
@@ -144,8 +159,8 @@ describe('skl ls', () => {
     expect(r.stdout).toBe(
       [
         'Global scope',
-        'skill    .agents  .claude  .agents/.skill-lock.json    cost',
-        'foo            -        -             +              ~? tok',
+        'skill    .agents  .claude  .agents/.skill-lock.json    cost  Gen Agent Trust Hub  Socket  Snyk',
+        'foo            -        -             +              ~? tok                    -       -     -',
         '1 skill        0        0             1              ~0 tok',
         '',
       ].join('\n'),

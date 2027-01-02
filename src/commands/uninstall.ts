@@ -1,9 +1,17 @@
 import { rmdirSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, sep } from 'node:path';
+import { getAuditCachePath } from '../utils/audits';
 import { createConfirmer } from '../utils/confirm';
-import { detectInstall, getCachePath, type InstallKind } from '../utils/update-check';
+import {
+  BREW_FORMULA,
+  detectInstall,
+  getCachePath,
+  type InstallKind,
+  realOrSelf,
+  scriptInstallPaths,
+} from '../utils/update-check';
 import { defaultSpawn, type Spawner } from './add';
-import { localCopyMessage } from './update';
+import { localCopyMessage, reportSpawn } from './update';
 
 const PREFIX = 'skl uninstall';
 
@@ -13,14 +21,15 @@ export interface UninstallDeps {
   spawn?: Spawner;
   confirm?: (question: string) => Promise<boolean>;
   removeCache?: () => void;
+  removeScriptInstall?: () => void;
   cliPath?: string;
 }
 
 export const UNINSTALL_HELP = [
-  'Remove the global skl-x (npm uninstall -g skl-x) and its update-check cache.',
-  'Skills stay: skl-x rm removes skills. Under npx nothing is removed, a local copy exits 1.',
+  'Remove the global skl (npm, Homebrew or install.sh) and its cache.',
+  'Skills stay: skl rm removes skills. Under npx nothing is removed, a local copy exits 1.',
   '',
-  'USAGE skl-x uninstall [-y]',
+  'USAGE skl uninstall [-y]',
   '',
   'OPTIONS',
   '',
@@ -29,14 +38,27 @@ export const UNINSTALL_HELP = [
 ].join('\n');
 
 function removeCache(): void {
-  const path = getCachePath();
-  rmSync(path, { force: true });
+  rmSync(getCachePath(), { force: true });
+  rmSync(getAuditCachePath(), { force: true });
   try {
-    rmdirSync(dirname(path));
+    rmdirSync(dirname(getCachePath()));
   } catch {
     // not empty or already gone
   }
 }
+
+function removeScriptInstall(): void {
+  const { dir, link } = scriptInstallPaths();
+  // the link may already belong to another skl
+  if (realOrSelf(link).startsWith(realOrSelf(dir) + sep)) rmSync(link);
+  rmSync(dir, { recursive: true });
+}
+
+const INSTALL_LABELS = {
+  global: 'the global npm install',
+  homebrew: 'Homebrew',
+  script: '~/.local',
+};
 
 export async function runUninstall(argv: string[], deps: UninstallDeps): Promise<number> {
   if (argv.includes('-h') || argv.includes('--help')) {
@@ -51,7 +73,7 @@ export async function runUninstall(argv: string[], deps: UninstallDeps): Promise
   const cliPath = deps.cliPath ?? process.argv[1] ?? '';
   const install = (deps.install ?? (() => detectInstall(cliPath)))();
   if (install === 'npx') {
-    console.log(`skl-x ${deps.version} runs through npx: there is no global install to remove`);
+    console.log(`skl ${deps.version} runs through npx: there is no global install to remove`);
     return 0;
   }
   if (install === 'local') {
@@ -60,23 +82,27 @@ export async function runUninstall(argv: string[], deps: UninstallDeps): Promise
   }
   if (argv.length === 0) {
     const ok = await (deps.confirm ?? createConfirmer())(
-      `Remove skl-x ${deps.version} from the global npm install?`,
+      `Remove skl ${deps.version} from ${INSTALL_LABELS[install]}?`,
     );
     if (!ok) {
       console.log('Aborted');
       return 1;
     }
   }
-  const args = ['uninstall', '-g', 'skl-x'];
-  console.log(`==> Removing skl-x ${deps.version}`);
-  const r = await (deps.spawn ?? defaultSpawn)('npm', args, false);
-  if (r.status !== 0) {
-    const reason = r.error ? r.error.message : `exit code ${r.status}`;
-    console.error(`${PREFIX}: npm ${args.join(' ')} failed (${reason})`);
-    return 1;
+  console.log(`==> Removing skl ${deps.version}`);
+  if (install === 'script') {
+    (deps.removeScriptInstall ?? removeScriptInstall)();
+  } else {
+    const [command, args] =
+      install === 'homebrew'
+        ? ['brew', ['uninstall', BREW_FORMULA]]
+        : ['npm', ['uninstall', '-g', 'skl-x']];
+    const r = await (deps.spawn ?? defaultSpawn)(command, args, false);
+    const status = reportSpawn(PREFIX, command, args, r);
+    if (status !== 0) return status;
   }
   (deps.removeCache ?? removeCache)();
-  console.log(`skl-x ${deps.version} removed.`);
+  console.log(`skl ${deps.version} removed.`);
   console.log(
     'A completion script added with skl completion stays in your shell rc file: remove it by hand.',
   );

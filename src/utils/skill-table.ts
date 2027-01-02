@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bold, cyan, green, red, yellow } from './ansi';
+import type { AuditResult } from './audits';
 import { scopeLabel } from './scope';
 import {
   extractFrontmatter,
@@ -115,6 +116,28 @@ function installCell(install: Install | undefined, realLabel: string): Cell {
   return plain('-');
 }
 
+const RISK_CELLS = new Map<string, Cell>([
+  ['safe', { text: 'Safe', paint: green }],
+  ['low', { text: 'Low Risk', paint: green }],
+  ['medium', { text: 'Med Risk', paint: yellow }],
+  ['high', { text: 'High Risk', paint: red }],
+  ['critical', { text: 'Critical', paint: red }],
+]);
+
+// Gen Agent Trust Hub, Socket, Snyk; the labels of https://skills.sh/audits
+function auditCells(audit: AuditResult | undefined): Cell[] {
+  if (audit === 'unknown') return [plain('?'), plain('?'), plain('?')];
+  const risk = (r: string | undefined) => RISK_CELLS.get(r ?? '') ?? plain('-');
+  const alerts = audit?.socket;
+  return [
+    risk(audit?.ath),
+    typeof alerts === 'number'
+      ? { text: plural(alerts, 'alert'), paint: alerts > 0 ? red : green }
+      : plain('-'),
+    risk(audit?.snyk),
+  ];
+}
+
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
@@ -134,12 +157,13 @@ export function scopeTotalLine(
 
 export function renderSkillTable(
   rows: SkillRow[],
-  opts: { lockLabel: string; total: boolean },
+  opts: { lockLabel: string; total: boolean; audits?: Map<string, AuditResult> },
 ): string[] {
-  const header = ['skill', '.agents', '.claude', opts.lockLabel, 'cost'].map((text) => ({
-    text,
-    paint: bold,
-  }));
+  const { audits } = opts;
+  const auditHeader = audits ? ['Gen Agent Trust Hub', 'Socket', 'Snyk'] : [];
+  const header = ['skill', '.agents', '.claude', opts.lockLabel, 'cost', ...auditHeader].map(
+    (text) => ({ text, paint: bold }),
+  );
   const body = rows.map((r) => {
     const orphan = r.inLock && !r.agents && !r.claude;
     const lock: Cell = r.inLock
@@ -151,6 +175,7 @@ export function renderSkillTable(
       installCell(r.claude, 'copied'),
       lock,
       plain(formatCost(r.cost)),
+      ...(audits ? auditCells(audits.get(r.name)) : []),
     ];
   });
   const lines: Cell[][] = [header, ...body];
@@ -164,5 +189,14 @@ export function renderSkillTable(
       plain(formatCost(rows.reduce((n, r) => n + (typeof r.cost === 'number' ? r.cost : 0), 0))),
     ]);
   }
-  return alignCells(lines, ['left', 'right', 'right', 'center', 'right']);
+  return alignCells(lines, [
+    'left',
+    'right',
+    'right',
+    'center',
+    'right',
+    'right',
+    'right',
+    'right',
+  ]);
 }

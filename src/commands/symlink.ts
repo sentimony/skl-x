@@ -516,7 +516,7 @@ export const SLN_HELP = [
   'Otherwise every <name>/SKILL.md below <path> named <name> in its frontmatter is a skill,',
   'e.g. plugins/<p>/skills/<name> in a plugin repo (hidden folders and node_modules are skipped).',
   '',
-  'USAGE skl-x sln <path> [-s <SKILL...> | -x <SKILL...>] [-a <AGENT...>] [-y] [-m <MODE>]',
+  'USAGE skl sln <path> [-s <SKILL...> | -x <SKILL...>] [-a <AGENT...>] [-y] [-m <MODE>]',
   '',
   'OPTIONS',
   '',
